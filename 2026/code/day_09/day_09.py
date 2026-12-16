@@ -1,5 +1,4 @@
-from pyrsistent import plist
-import math
+from copy import deepcopy
 
 with open("../../data/day_09/day_09_test_a.txt") as fIn:
     data_test_a = fIn.read().strip()
@@ -10,17 +9,10 @@ with open("../../data/day_09/day_09.txt") as fIn:
 
 
 def parse_input(str_in):
-    g = plist([plist(["#"] + list(row) + ["#"]) for row in str_in.strip().split()])
-    g = g.cons(plist(["#" for i in g[0]]))
-    g = (g.reverse()).cons(plist(["#" for i in g[0]])).reverse()
+    g = [["#"] + list(row) + ["#"] for row in str_in.strip().split()]
+    g[0:0] = [["#" for i in g[0]]]
+    g.append(["#" for i in g[0]])
     return g
-
-
-def replace_nth(plist_in, n, term):
-    if n == 0:
-        return plist_in.rest.cons(term)
-    else:
-        return replace_nth(plist_in.rest, n - 1, term).cons(plist_in.first)
 
 
 def print_grid(grid_in):
@@ -138,11 +130,8 @@ def saturate(grid_in):
     while t:
         t = find_replacement(grid_in)
         if t:
-            grid_in = replace_nth(
-                grid_in, t["row"], replace_nth(grid_in[t["row"]], t["col"], t["tile"])
-            )
+            grid_in[t["row"]][t["col"]] = t["tile"]
 
-    return grid_in
 
 
 def cost(grid_in):
@@ -158,20 +147,167 @@ def cost(grid_in):
 
 def day_9_a(data_in):
     mainboard = parse_input(data_in)
-    return cost(saturate(mainboard))
+    saturate(mainboard)
+    return cost(mainboard)
 
 
-assert day_9_a(data_test_a)==290521
+assert day_9_a(data_test_a) == 290521
 
-assert day_9_a(data_test_b)==1853455
+assert day_9_a(data_test_b) == 1853455
 
-print(day_9_a(data))
+# print(day_9_a(data))
 
 
 ############################
 #
 # Part 2
 #
-# A fair amount of paperwork before getting to the keyboard
+#
 
+
+def find_next_tiles(grid_in, row, col):
+    """Assume at a top left corner"""
+    if grid_in[row][col] != ".":
+        return False
+    if grid_in[row][col - 1] in ["#", "J", "7", "|"] and grid_in[row - 1][col] in [
+        "7",
+        "F",
+        "|",
+    ]:
+        return [
+            {"row": row, "col": col, "tile": "|"},
+            {"row": row, "col": col, "tile": "L"},
+        ]
+    if grid_in[row][col - 1] in ["F", "L", "-"] and grid_in[row - 1][col] in [
+        "#",
+        "L",
+        "J",
+        "-",
+    ]:
+        return [
+            {"row": row, "col": col, "tile": "-"},
+            {"row": row, "col": col, "tile": "7"},
+        ]
+    return False
+
+
+def get_next_agenda_items(grid_in):
+    """Find the next tiles to add"""
+    for row, row_ in enumerate(grid_in):
+        for col, _ in enumerate(row_):
+            t = find_next_tiles(grid_in, row, col)
+            if t:
+                [t1, t2] = t
+                grid_1 = deepcopy(grid_in)
+                grid_1[t1["row"]][t1["col"]] = t1["tile"]
+                grid_2 = deepcopy(grid_in)
+                grid_2[t2["row"]][t2["col"]] = t2["tile"]
+
+                return [grid_1, grid_2]
+    return False
+
+def complete_motherboards(grid_in):
+    agenda=[grid_in]
+    completed_motherboards=[]
+    while agenda:
+        next_state=agenda.pop(0)
+        next_states=get_next_agenda_items(next_state)
+        if next_states:
+            for state in next_states:
+                saturate(state)
+            # here, DFS
+            agenda[0:0]=next_states
+        else:
+            completed_motherboards.append(next_state)
+    return completed_motherboards
+
+
+def start_point(grid_in):
+    '''Assume the grid is a complete motherboard'''
+    for row, row_ in enumerate(grid_in):
+        for col, _ in enumerate(row_):
+            if grid_in[row][col]!='#':
+                return (row, col)
+
+
+def continuous_loop(grid_in):
+    (previous_row, previous_col)=start_point(grid_in)
+    (row, col)=(previous_row, previous_col+1)
+    path=[(previous_row, previous_col)]
+    while (row, col) not in path:
+        if grid_in[row][col]=='-' and (row, col)==(previous_row, previous_col+1):
+            path.append((row, col))
+            (previous_row, previous_col)=(row, col)
+            col += 1
+        elif grid_in[row][col]=='-' and (row, col)==(previous_row, previous_col-1):
+            path.append((row, col))
+            (previous_row, previous_col)=(row, col)
+            col -= 1
+        elif grid_in[row][col]=='|' and (row, col)==(previous_row+1, previous_col):
+            path.append((row, col))
+            (previous_row, previous_col)=(row, col)
+            row += 1
+        elif grid_in[row][col]=='|' and (row, col)==(previous_row-1, previous_col):
+            path.append((row, col))
+            (previous_row, previous_col)=(row, col)
+            row -= 1
+        elif grid_in[row][col]=='7' and (row, col)==(previous_row, previous_col+1):
+            path.append((row, col))
+            (previous_row, previous_col)=(row, col)
+            row += 1
+        elif grid_in[row][col]=='7' and (row, col)==(previous_row-1, previous_col):
+            path.append((row, col))
+            (previous_row, previous_col)=(row, col)
+            col -= 1
+        elif grid_in[row][col]=='J' and (row, col)==(previous_row, previous_col+1):
+            path.append((row, col))
+            (previous_row, previous_col)=(row, col)
+            row -= 1
+        elif grid_in[row][col]=='J' and (row, col)==(previous_row+1, previous_col):
+            path.append((row, col))
+            (previous_row, previous_col)=(row, col)
+            col -= 1
+        elif grid_in[row][col]=='L' and (row, col)==(previous_row, previous_col-1):
+            path.append((row, col))
+            (previous_row, previous_col)=(row, col)
+            row -= 1
+        elif grid_in[row][col]=='L' and (row, col)==(previous_row+1, previous_col):
+            path.append((row, col))
+            (previous_row, previous_col)=(row, col)
+            col += 1
+        elif grid_in[row][col]=='F' and (row, col)==(previous_row, previous_col-1):
+            path.append((row, col))
+            (previous_row, previous_col)=(row, col)
+            row += 1
+        elif grid_in[row][col]=='F' and (row, col)==(previous_row-1, previous_col):
+            path.append((row, col))
+            (previous_row, previous_col)=(row, col)
+            col += 1
+        else:
+            raise Exception(path, (row, col))
+
+    return path
+
+def solution(grid_in):
+    """Find the next tiles to add"""
+    path=continuous_loop(grid_in)
+    for row, row_ in enumerate(grid_in):
+        for col, _ in enumerate(row_):
+            if (row, col) not in path and grid_in[row][col]!='#':
+                return False
+    return True
+
+def day_9_b(data_in):
+    mainboard = parse_input(data_in)
+    saturate(mainboard)
+    cm=complete_motherboards(mainboard)
+    sol=[c for c in cm if solution(c)]
+    print(len(sol))
+    return cost(sol[0])
+
+assert day_9_b(data_test_a)==662985
+
+assert day_9_b(data_test_b)==2663193
+
+print(day_9_b(data))
 
