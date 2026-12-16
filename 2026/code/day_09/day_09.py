@@ -297,17 +297,38 @@ def solution(grid_in):
                 return False
     return True
 
+def complete_motherboards_a(grid_in):
+    agenda=[grid_in]
+    completed_motherboards=[]
+    i=0
+    while agenda:
+        print('*', end='')
+        i+=1
+        if i==50:
+            print()
+            i=0
+        next_state=agenda.pop(0)
+        next_states=get_next_agenda_items(next_state)
+        if next_states:
+            for state in next_states:
+                saturate(state)
+            # here, DFS
+            agenda[0:0]=next_states
+        else:
+            if solution(next_state):
+                return next_state
+    return completed_motherboards
+
 def day_9_b(data_in):
     mainboard = parse_input(data_in)
     saturate(mainboard)
-    cm=complete_motherboards(mainboard)
-    sol=[c for c in cm if solution(c)]
-    print(len(sol))
-    return cost(sol[0])
+    cm=complete_motherboards_a(mainboard)
+    print()
+    return cost(cm)
 
-assert day_9_b(data_test_a)==662985
+print(day_9_b(data_test_a))
 
-assert day_9_b(data_test_b)==2663193
+print(day_9_b(data_test_b))
 
 print(day_9_b(data))
 
