@@ -337,13 +337,6 @@ def complete_motherboard(grid_in):
     raise Exception('No solutions found')
 
 
-def start_point(grid_in):
-    '''Assume the grid is a complete motherboard'''
-    for row, row_ in enumerate(grid_in):
-        for col, _ in enumerate(row_):
-            if grid_in[row][col]!='#':
-                return (row, col)
-
 
 def solution(grid_in):
     """Determine whether a grid is a solution"""
