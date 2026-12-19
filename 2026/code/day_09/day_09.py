@@ -155,7 +155,7 @@ assert day_9_a(data_test_a) == 290521
 
 assert day_9_a(data_test_b) == 1853455
 
-# print(day_9_a(data))
+print(day_9_a(data))
 
 
 ############################
@@ -163,6 +163,120 @@ assert day_9_a(data_test_b) == 1853455
 # Part 2
 #
 #
+
+def grid_to_dict(grid_in):
+    d={}
+    for row, row_ in enumerate(grid_in):
+        for col, c in enumerate(row_):
+            if c not in ['#', '.']:
+                d[(row, col)]=c
+    return d
+
+def dict_contains_loop(dict_in):
+
+    while dict_in:
+
+        ((row, col), c)=dict_in.popitem()
+
+        if c=='-' and (row, col-1) in dict_in and (row, col+1) in dict_in:
+            chain=follow_chain((row, col+1), dict_in)
+            if chain[-1][0]==(row, col-1):
+                chain[0:0]=[((row, col), c)]
+                return chain
+            else:
+                continue
+        elif c=='|' and (row-1, col) in dict_in and (row+1, col) in dict_in:
+            chain=follow_chain((row+1, col), dict_in)
+            if chain[-1][0]==(row-1, col):
+                chain[0:0]=[((row, col), c)]
+                return chain
+            else:
+                continue
+        elif c=='F' and (row+1, col) in dict_in and (row, col+1) in dict_in:
+            chain=follow_chain((row, col+1), dict_in)
+            if chain[-1][0]==(row+1, col):
+                chain[0:0]=[((row, col), c)]
+                return chain
+            else:
+                continue
+        elif c=='7' and (row-1, col) in dict_in and (row, col+1) in dict_in:
+            chain=follow_chain((row, col+1), dict_in)
+            if chain[-1][0]==(row-1, col):
+                chain[0:0]=[((row, col), c)]
+                return chain
+            else:
+                continue
+        elif c=='J' and (row-1, col) in dict_in and (row, col-1) in dict_in:
+            chain=follow_chain((row, col-1), dict_in)
+            if chain[-1][0]==(row-1, col):
+                chain[0:0]=[((row, col), c)]
+                return chain
+            else:
+                continue
+        elif c=='L' and (row-1, col) in dict_in and (row, col+1) in dict_in:
+            chain=follow_chain((row, col+1), dict_in)
+            if chain[-1][0]==(row-1, col):
+                chain[0:0]=[((row, col), c)]
+                return chain
+            else:
+                continue
+    return False
+
+
+def follow_chain(coords, dict_in):
+    (row, col)=coords
+    chain=[]
+
+    while True:
+
+        tile=dict_in.pop((row, col))
+        chain.append(((row, col), tile))
+
+        if tile=='-' and (row, col+1) in dict_in:
+            col=col+1
+            continue
+        elif tile=='-' and (row, col-1) in dict_in:
+            col=col-1
+            continue
+        elif tile=='|' and (row-1, col) in dict_in:
+            row=row-1
+            continue
+        elif tile=='|' and (row+1, col) in dict_in:
+            row=row+1
+            continue
+        elif tile=='F' and (row+1, col) in dict_in:
+            row=row+1
+            continue
+        elif tile=='F' and (row, col+1) in dict_in:
+            col=col+1
+            continue
+        elif tile=='7' and (row+1, col) in dict_in:
+            row=row+1
+            continue
+        elif tile=='7' and (row, col-1) in dict_in:
+            col=col-1
+            continue
+        elif tile=='J' and (row-1, col) in dict_in:
+            row=row-1
+            continue
+        elif tile=='J' and (row, col-1) in dict_in:
+            col=col-1
+            continue
+        elif tile=='L' and (row-1, col) in dict_in:
+            row=row-1
+            continue
+        elif tile=='L' and (row, col+1) in dict_in:
+            col=col+1
+            continue
+        else:
+            return chain
+
+
+    return True
+
+def grid_contains_loop(grid_in):
+    d=grid_to_dict(grid_in)
+    return dict_contains_loop(d)
 
 
 def find_next_tiles(grid_in, row, col):
@@ -204,22 +318,23 @@ def get_next_agenda_items(grid_in):
                 grid_2[t2["row"]][t2["col"]] = t2["tile"]
 
                 return [grid_1, grid_2]
-    return False
+    return []
 
-def complete_motherboards(grid_in):
+
+
+def complete_motherboard(grid_in):
     agenda=[grid_in]
-    completed_motherboards=[]
     while agenda:
         next_state=agenda.pop(0)
+        saturate(next_state)
+        if solution(next_state):
+            return next_state
+        if grid_contains_loop(next_state):
+            continue
         next_states=get_next_agenda_items(next_state)
-        if next_states:
-            for state in next_states:
-                saturate(state)
-            # here, DFS
-            agenda[0:0]=next_states
-        else:
-            completed_motherboards.append(next_state)
-    return completed_motherboards
+        # here, DFS
+        agenda[0:0]=next_states
+    raise Exception('No solutions found')
 
 
 def start_point(grid_in):
@@ -230,105 +345,33 @@ def start_point(grid_in):
                 return (row, col)
 
 
-def continuous_loop(grid_in):
-    (previous_row, previous_col)=start_point(grid_in)
-    (row, col)=(previous_row, previous_col+1)
-    path=[(previous_row, previous_col)]
-    while (row, col) not in path:
-        if grid_in[row][col]=='-' and (row, col)==(previous_row, previous_col+1):
-            path.append((row, col))
-            (previous_row, previous_col)=(row, col)
-            col += 1
-        elif grid_in[row][col]=='-' and (row, col)==(previous_row, previous_col-1):
-            path.append((row, col))
-            (previous_row, previous_col)=(row, col)
-            col -= 1
-        elif grid_in[row][col]=='|' and (row, col)==(previous_row+1, previous_col):
-            path.append((row, col))
-            (previous_row, previous_col)=(row, col)
-            row += 1
-        elif grid_in[row][col]=='|' and (row, col)==(previous_row-1, previous_col):
-            path.append((row, col))
-            (previous_row, previous_col)=(row, col)
-            row -= 1
-        elif grid_in[row][col]=='7' and (row, col)==(previous_row, previous_col+1):
-            path.append((row, col))
-            (previous_row, previous_col)=(row, col)
-            row += 1
-        elif grid_in[row][col]=='7' and (row, col)==(previous_row-1, previous_col):
-            path.append((row, col))
-            (previous_row, previous_col)=(row, col)
-            col -= 1
-        elif grid_in[row][col]=='J' and (row, col)==(previous_row, previous_col+1):
-            path.append((row, col))
-            (previous_row, previous_col)=(row, col)
-            row -= 1
-        elif grid_in[row][col]=='J' and (row, col)==(previous_row+1, previous_col):
-            path.append((row, col))
-            (previous_row, previous_col)=(row, col)
-            col -= 1
-        elif grid_in[row][col]=='L' and (row, col)==(previous_row, previous_col-1):
-            path.append((row, col))
-            (previous_row, previous_col)=(row, col)
-            row -= 1
-        elif grid_in[row][col]=='L' and (row, col)==(previous_row+1, previous_col):
-            path.append((row, col))
-            (previous_row, previous_col)=(row, col)
-            col += 1
-        elif grid_in[row][col]=='F' and (row, col)==(previous_row, previous_col-1):
-            path.append((row, col))
-            (previous_row, previous_col)=(row, col)
-            row += 1
-        elif grid_in[row][col]=='F' and (row, col)==(previous_row-1, previous_col):
-            path.append((row, col))
-            (previous_row, previous_col)=(row, col)
-            col += 1
-        else:
-            raise Exception(path, (row, col))
-
-    return path
-
 def solution(grid_in):
-    """Find the next tiles to add"""
-    path=continuous_loop(grid_in)
-    for row, row_ in enumerate(grid_in):
-        for col, _ in enumerate(row_):
-            if (row, col) not in path and grid_in[row][col]!='#':
+    """Determine whether a grid is a solution"""
+    # Not a solution if it's not filled in
+    for row in grid_in:
+        for tile in row:
+            if tile=='.':
+                return False
+    # Then true if all spaces in the loop
+    loop=grid_contains_loop(grid_in)
+    if not loop:
+        return False
+    covered=[i[0] for i in grid_contains_loop(grid_in)]
+    for (row, row_) in enumerate(grid_in):
+        for (col, tile) in enumerate(row_):
+            if tile!='#' and (row, col) not in covered:
                 return False
     return True
 
-def complete_motherboards_a(grid_in):
-    agenda=[grid_in]
-    completed_motherboards=[]
-    i=0
-    while agenda:
-        print('*', end='')
-        i+=1
-        if i==50:
-            print()
-            i=0
-        next_state=agenda.pop(0)
-        next_states=get_next_agenda_items(next_state)
-        if next_states:
-            for state in next_states:
-                saturate(state)
-            # here, DFS
-            agenda[0:0]=next_states
-        else:
-            if solution(next_state):
-                return next_state
-    return completed_motherboards
+
 
 def day_9_b(data_in):
     mainboard = parse_input(data_in)
-    saturate(mainboard)
-    cm=complete_motherboards_a(mainboard)
-    print()
+    cm=complete_motherboard(mainboard)
     return cost(cm)
 
-print(day_9_b(data_test_a))
+assert day_9_b(data_test_a)==662985
 
-print(day_9_b(data_test_b))
+assert day_9_b(data_test_b)==2663193
 
 print(day_9_b(data))
-
